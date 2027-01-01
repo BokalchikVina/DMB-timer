@@ -34,6 +34,13 @@ jobs:
       - name: Sync Capacitor → Android
         run: npx cap sync android
 
+      # services.gradle.org недоступен из раннера — берём ту же 8.11.1 из GitHub Releases.
+      - name: Point Gradle wrapper at GitHub-hosted mirror
+        run: |
+          sed -i 's#services\.gradle\.org/distributions#github.com/gradle/gradle-distributions/releases/download/v8.11.1#' \
+            android/gradle/wrapper/gradle-wrapper.properties
+          grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
+
       - name: Build APK (debug)
         working-directory: android
         run: |
