@@ -46,12 +46,22 @@ jobs:
 
       - name: Diagnostics
         run: |
-          echo "== proxy env =="; env | grep -iE 'proxy' || echo none
-          echo "== system gradle =="; (which gradle && gradle --version) || echo "no system gradle"
-          echo "== curl services.gradle.org =="; curl -sS -o /dev/null -w "%{http_code}\n" https://services.gradle.org/distributions/ || echo fail
-          echo "== curl github.com =="; curl -sS -o /dev/null -w "%{http_code}\n" https://github.com || echo fail
-          echo "== curl google maven =="; curl -sS -o /dev/null -w "%{http_code}\n" https://dl.google.com/dl/android/maven2/ || echo fail
-          echo "== npm registry =="; npm config get registry; cat ~/.npmrc 2>/dev/null || true
+          echo "== resolv =="; cat /etc/resolv.conf
+          echo "== getent =="; getent hosts github.com
+          echo "== curl -v =="; curl -v -sS -o /dev/null https://github.com 2>&1 | sed -n '1,12p'
+          echo "== /etc/environment =="; cat /etc/environment 2>/dev/null || true
+          echo "== apt proxy =="; grep -rhi proxy /etc/apt/apt.conf.d/ 2>/dev/null || echo none
+          echo "== java tcp github:443 =="
+          cat > /tmp/T.java <<'EOF'
+          import java.net.*;
+          public class T { public static void main(String[] a) throws Exception {
+            for (String h : new String[]{"github.com","services.gradle.org"}) {
+              try { Socket s = new Socket(); s.connect(new InetSocketAddress(h,443), 8000);
+                    System.out.println("OK "+h+" -> "+s.getInetAddress()); s.close(); }
+              catch (Exception e) { System.out.println("FAIL "+h+": "+e); }
+            } } }
+EOF
+          cd /tmp && javac T.java && java T
 
       - name: Build APK (debug)
         working-directory: android
