@@ -41,6 +41,15 @@ jobs:
             android/gradle/wrapper/gradle-wrapper.properties
           grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
 
+      - name: Diagnostics
+        run: |
+          echo "== proxy env =="; env | grep -iE 'proxy' || echo none
+          echo "== system gradle =="; (which gradle && gradle --version) || echo "no system gradle"
+          echo "== curl services.gradle.org =="; curl -sS -o /dev/null -w "%{http_code}\n" https://services.gradle.org/distributions/ || echo fail
+          echo "== curl github.com =="; curl -sS -o /dev/null -w "%{http_code}\n" https://github.com || echo fail
+          echo "== curl google maven =="; curl -sS -o /dev/null -w "%{http_code}\n" https://dl.google.com/dl/android/maven2/ || echo fail
+          echo "== npm registry =="; npm config get registry; cat ~/.npmrc 2>/dev/null || true
+
       - name: Build APK (debug)
         working-directory: android
         run: |
