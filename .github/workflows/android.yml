@@ -12,6 +12,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # В этом облаке у JVM ломается IPv6 — принудительно IPv4, иначе Gradle не скачается.
+      JAVA_TOOL_OPTIONS: "-Djava.net.preferIPv4Stack=true -Djava.net.preferIPv4Addresses=true"
     steps:
       - uses: actions/checkout@v4
 
