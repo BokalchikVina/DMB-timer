@@ -1,0 +1,11 @@
+{
+  "appId": "ru.dmbtimer.app",
+  "appName": "DMB Timer",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,163 @@
+import { HugeiconsIcon } from '@hugeicons/react'
+import {
+  BubbleChatIcon,
+  Calendar03Icon,
+  Home01Icon,
+  Image01Icon,
+  Settings01Icon,
+} from '@hugeicons/core-free-icons'
+import { useEffect, useState, lazy, Suspense } from 'react'
+
+import { AAds } from '@/components/AAds'
+import { Aurora } from '@/components/Aurora'
+import { GlassButton, GlassTabs, setGlassEnabled, type GlassTabOption } from '@/components/liquid-glass'
+import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
+import { StoreProvider, useStore } from '@/lib/store'
+import { daysWord, progress } from '@/lib/dmb'
+import Overview from '@/screens/Overview'
+import Events from '@/screens/Events'
+import Settings from '@/screens/Settings'
+import Setup from '@/screens/Setup'
+
+// Тяжёлый WebGL-движок «жидкого стекла» отключаем: интерфейс становится
+// плоским и лёгким, как в Telegram, и не дёргается на слабых телефонах.
+// Все контролы при этом остаются — они переключаются на лёгкий CSS-вид.
+setGlassEnabled(false)
+
+// Чат тянет MQTT-клиент — грузим его отдельным чанком, только когда откроют.
+const Chat = lazy(() => import('@/screens/Chat'))
+const Album = lazy(() => import('@/screens/Album'))
+
+function ScreenFallback() {
+  return (
+    <div className="flex flex-col gap-3 pt-2" aria-hidden>
+      <div className="panel h-24 animate-pulse rounded-[26px]" />
+      <div className="panel h-40 animate-pulse rounded-[26px]" />
+    </div>
+  )
+}
+
+type Tab = 'home' | 'events' | 'chat' | 'album'
+type Overlay = 'settings' | null
+
+const TABS: GlassTabOption<Tab>[] = [
+  { value: 'home', label: 'Обзор', icon: <HugeiconsIcon icon={Home01Icon} /> },
+  { value: 'events', label: 'Календарь', icon: <HugeiconsIcon icon={Calendar03Icon} /> },
+  { value: 'chat', label: 'Чат', icon: <HugeiconsIcon icon={BubbleChatIcon} /> },
+  { value: 'album', label: 'Фото', icon: <HugeiconsIcon icon={Image01Icon} /> },
+]
+
+function Shell() {
+  const { soldier, state } = useStore()
+  const [tab, setTab] = useState<Tab>('home')
+  const [overlay, setOverlay] = useState<Overlay>(null)
+
+  // Первичная настройка — пока нет ни одного бойца.
+  if (!soldier) {
+    return (
+      <div className="relative z-10 mx-auto min-h-[100dvh] w-full max-w-md">
+        <Aurora photo={state.bgPhoto} />
+        <Setup />
+        <GlassToaster labels={{ less: 'Свернуть', clear: 'Очистить' }} title="Уведомления" />
+      </div>
+    )
+  }
+
+  const p = progress(soldier)
+
+  return (
+    <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-md flex-col">
+      <Aurora photo={state.bgPhoto} />
+
+      {/* ── Шапка ─────────────────────────────────────────────────────────── */}
+      <header className="head-fade safe-t sticky top-0 z-20 flex items-center gap-3 px-4 pb-2">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-[22px] leading-none font-extrabold tracking-tight text-white">
+            ДМБ
+            <span className="ml-1.5 align-middle text-[var(--glow)]">·</span>
+            <span className="ml-1.5 align-middle text-[12px] font-bold tracking-normal text-white/50">
+              {p.daysLeft > 0 ? `${p.daysLeft} ${daysWord(p.daysLeft)}` : 'дембель!'}
+            </span>
+          </h1>
+          <p className="mt-1 truncate text-[11.5px] font-semibold text-white/45">
+            {soldier.name} · {soldier.branch}
+          </p>
+        </div>
+
+        <GlassButton
+          size="md"
+          icon={<HugeiconsIcon icon={Settings01Icon} />}
+          onClick={() => setOverlay((v) => (v === 'settings' ? null : 'settings'))}
+          aria-label="Настройки"
+        />
+      </header>
+
+      {/* ── Экран ─────────────────────────────────────────────────────────── */}
+      <main
+        className="flex-1 px-4 pt-1 pb-[196px]"
+        style={{ contain: 'layout paint' }}
+      >
+        <Suspense fallback={<ScreenFallback />}>
+          {overlay === 'settings' ? (
+            <Settings onBack={() => setOverlay(null)} />
+          ) : tab === 'home' ? (
+            <Overview onOpenEvents={() => setTab('events')} />
+          ) : tab === 'events' ? (
+            <Events />
+          ) : tab === 'chat' ? (
+            <Chat />
+          ) : (
+            <Album />
+          )}
+        </Suspense>
+      </main>
+
+      {/* ── Градиент снизу: контент растворяется, панель всегда видно ──────── */}
+      <div className="bottom-fade pointer-events-none fixed inset-x-0 bottom-0 z-20" aria-hidden />
+
+      {/* ── Реклама a-ads + нижняя навигация ──────────────────────────────── */}
+      <div className="safe-b pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 pt-2">
+        <AAds />
+        <div className="pointer-events-auto px-4">
+          <div className="panel rounded-full p-1.5">
+            <GlassTabs
+              aria-label="Разделы"
+              size="md"
+              highlightClassName="bg-[var(--glow)]/22"
+              options={TABS}
+              value={tab}
+              onValueChange={(v) => {
+                setOverlay(null)
+                setTab(v)
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <GlassToaster labels={{ less: 'Свернуть', clear: 'Очистить' }} title="Уведомления" />
+    </div>
+  )
+}
+
+function App() {
+  // Подсказка про установку на домашний экран — один раз.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (localStorage.getItem('dmb.install.tip')) return
+      localStorage.setItem('dmb.install.tip', '1')
+      toast('Установи на главный экран', {
+        description: 'Меню браузера → «На экран Домой». Таймер будет как приложение.',
+      })
+    }, 4200)
+    return () => window.clearTimeout(id)
+  }, [])
+
+  return (
+    <StoreProvider>
+      <Shell />
+    </StoreProvider>
+  )
+}
+
+export default App
