@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # В этом облаке у JVM ломается IPv6 — принудительно IPv4, иначе Gradle не скачается.
-      JAVA_TOOL_OPTIONS: "-Djava.net.preferIPv4Stack=true -Djava.net.preferIPv4Addresses=true"
+      JAVA_TOOL_OPTIONS: "-Djava.net.preferIPv4Stack=true"
     steps:
       - uses: actions/checkout@v4
 
@@ -34,40 +34,27 @@ jobs:
       - name: Build web
         run: npm run build
 
-      - name: Sync Capacitor → Android
+      - name: Sync Capacitor to Android
         run: npx cap sync android
-
-      # services.gradle.org недоступен из раннера — берём ту же 8.11.1 из GitHub Releases.
-      - name: Point Gradle wrapper at GitHub-hosted mirror
-        run: |
-          sed -i 's#services\.gradle\.org/distributions#github.com/gradle/gradle-distributions/releases/download/v8.11.1#' \
-            android/gradle/wrapper/gradle-wrapper.properties
-          grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Diagnostics
         run: |
-          echo "== resolv =="; cat /etc/resolv.conf
-          echo "== getent =="; getent hosts github.com
-          echo "== curl -v =="; curl -v -sS -o /dev/null https://github.com 2>&1 | sed -n '1,12p'
-          echo "== /etc/environment =="; cat /etc/environment 2>/dev/null || true
-          echo "== apt proxy =="; grep -rhi proxy /etc/apt/apt.conf.d/ 2>/dev/null || echo none
-          echo "== java tcp github:443 =="
-          cat > /tmp/T.java <<'EOF'
-          import java.net.*;
-          public class T { public static void main(String[] a) throws Exception {
-            for (String h : new String[]{"github.com","services.gradle.org"}) {
-              try { Socket s = new Socket(); s.connect(new InetSocketAddress(h,443), 8000);
-                    System.out.println("OK "+h+" -> "+s.getInetAddress()); s.close(); }
-              catch (Exception e) { System.out.println("FAIL "+h+": "+e); }
-            } } }
-EOF
-          cd /tmp && javac T.java && java T
+          echo "== curlrc =="; cat ~/.curlrc 2>/dev/null || echo "no ~/.curlrc"
+          echo "== env proxy =="; env | grep -iE 'proxy|curl' || echo none
+          echo "== getent =="; getent hosts github.com || true
+          echo "== curl -v head =="; curl -v -sS -o /dev/null https://github.com 2>&1 | sed -n '1,14p' || true
+
+      # services.gradle.org может быть недоступен из JVM — Gradle тянем через curl.
+      - name: Install Gradle 8.11.1 via curl
+        run: |
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+          unzip -q /tmp/gradle.zip -d /opt
+          /opt/gradle-8.11.1/bin/gradle --version
 
       - name: Build APK (debug)
         working-directory: android
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          /opt/gradle-8.11.1/bin/gradle assembleDebug --no-daemon
 
       - name: Rename APK
         run: |
