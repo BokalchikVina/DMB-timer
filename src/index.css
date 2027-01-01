@@ -236,6 +236,68 @@
 /* Message bubbles */
 .bubble-in { animation: rise-in 0.32s var(--ease-out) both; }
 
+/* ── Живые микро-анимации интерфейса ────────────────────────────────────────
+   Всё на transform/opacity — GPU-композит без перерисовки, поэтому телефон
+   не греется и не дёргается. Уважаем «уменьшить движение». */
+@media (prefers-reduced-motion: no-preference) {
+  /* Смена экрана (вкладки/настройки): мягкий подъём с лёгким масштабом. */
+  .screen-in { animation: screen-in 0.42s var(--ease-out) both; }
+
+  /* Появление «выпрыгиванием»: стикеры, модалки, тосты. */
+  .pop-in { animation: pop-in 0.44s var(--ease-spring) both; }
+
+  /* Пульс индикатора «на связи». */
+  .pulse-dot { animation: pulse-dot 1.8s var(--ease-in-out) infinite; }
+
+  /* Дышащее свечение акцентных элементов. */
+  .glow-pulse { animation: glow-pulse 3.6s var(--ease-in-out) infinite; }
+
+  /* Покачивание иконки при выборе/нажатии. */
+  .wiggle { animation: wiggle 0.5s var(--ease-spring) both; }
+
+  /* Плавное «дыхание» размера — для активной кнопки навигации. */
+  .bob { animation: bob 2.6s var(--ease-in-out) infinite; }
+}
+
+/* Тактильный отклик на нажатие — для кнопок и стикеров. */
+.press {
+  transition: transform 0.16s var(--ease-out);
+  will-change: transform;
+}
+.press:active {
+  transform: scale(0.92);
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+}
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.55); }
+  60% { opacity: 1; transform: scale(1.07); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.5); }
+}
+@keyframes glow-pulse {
+  0%, 100% { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--glow) 40%, transparent)); }
+  50% { filter: drop-shadow(0 0 15px color-mix(in srgb, var(--glow) 78%, transparent)); }
+}
+@keyframes wiggle {
+  0% { transform: rotate(0deg) scale(1); }
+  30% { transform: rotate(-8deg) scale(1.12); }
+  60% { transform: rotate(6deg) scale(1.06); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
 .safe-b { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 .safe-t { padding-top: max(0.75rem, env(safe-area-inset-top)); }
 

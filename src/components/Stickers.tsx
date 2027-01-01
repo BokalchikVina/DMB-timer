@@ -6,7 +6,19 @@
 // нужен — сообщение остаётся текстовым, а на экране рисуется анимация.
 import { useId } from 'react'
 
-export type StickerId = 'salute' | 'march' | 'medal' | 'flag' | 'home' | 'fire'
+export type StickerId =
+  | 'salute'
+  | 'march'
+  | 'medal'
+  | 'flag'
+  | 'home'
+  | 'fire'
+  | 'tank'
+  | 'jet'
+  | 'heart'
+  | 'star'
+  | 'letter'
+  | 'tea'
 
 export const STICKERS: { id: StickerId; label: string }[] = [
   { id: 'salute', label: 'Честь' },
@@ -15,6 +27,12 @@ export const STICKERS: { id: StickerId; label: string }[] = [
   { id: 'flag', label: 'Флаг' },
   { id: 'home', label: 'Дом' },
   { id: 'fire', label: 'Костёр' },
+  { id: 'tank', label: 'Танк' },
+  { id: 'jet', label: 'Авиация' },
+  { id: 'heart', label: 'Сердце' },
+  { id: 'star', label: 'Звезда' },
+  { id: 'letter', label: 'Письмо домой' },
+  { id: 'tea', label: 'Чай' },
 ]
 
 const PREFIX = ':st:'
@@ -38,6 +56,12 @@ export function Sticker({ id, size = 96 }: { id: StickerId; size?: number }) {
       {id === 'flag' && <Flag uid={uid} />}
       {id === 'home' && <Home uid={uid} />}
       {id === 'fire' && <Fire uid={uid} />}
+      {id === 'tank' && <Tank uid={uid} />}
+      {id === 'jet' && <Jet uid={uid} />}
+      {id === 'heart' && <Heart uid={uid} />}
+      {id === 'star' && <Star uid={uid} />}
+      {id === 'letter' && <Letter uid={uid} />}
+      {id === 'tea' && <Tea uid={uid} />}
     </svg>
   )
 }
@@ -53,7 +77,7 @@ export function StickerPicker({ onPick, className = '' }: { onPick: (id: Sticker
           onClick={() => onPick(s.id)}
           aria-label={s.label}
           title={s.label}
-          className="grid size-14 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/[0.05] transition-transform active:scale-90"
+          className="press grid size-14 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/[0.05] hover:scale-105 hover:border-white/20"
         >
           <Sticker id={s.id} size={42} />
         </button>
@@ -283,6 +307,239 @@ function Fire({ uid }: { uid: string }) {
           <animate attributeName="opacity" values="1;0" dur="2s" begin={`${i * 0.5}s`} repeatCount="indefinite" />
         </circle>
       ))}
+    </>
+  )
+}
+
+function Tank({ uid }: { uid: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#4ade80" />
+          <stop offset="100%" stopColor="#15803d" />
+        </linearGradient>
+      </defs>
+      <circle cx="48" cy="48" r="46" fill={`url(#${uid}bg)`} />
+      <ellipse cx="48" cy="83" rx="32" ry="6" fill="#052e16" opacity="0.4" />
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0; 0 -2; 0 0" dur="1.5s" repeatCount="indefinite" />
+        {/* Гусеницы «едут» бегущим пунктиром. */}
+        <rect x="14" y="60" width="68" height="20" rx="10" fill="#1c1917" />
+        <rect x="14" y="60" width="68" height="20" rx="10" fill="none" stroke="#57534e" strokeWidth="2.5" strokeDasharray="6 6">
+          <animate attributeName="stroke-dashoffset" values="0; -12" dur="0.55s" repeatCount="indefinite" />
+        </rect>
+        <circle cx="28" cy="70" r="5" fill="#292524" />
+        <circle cx="48" cy="70" r="5" fill="#292524" />
+        <circle cx="68" cy="70" r="5" fill="#292524" />
+        {/* Корпус */}
+        <path d="M18 60 L25 47 H71 L78 60 Z" fill="#166534" />
+        <rect x="24" y="43" width="48" height="8" rx="3" fill="#14532d" />
+        {/* Башня раскачивается, ствол едет вместе с ней. */}
+        <ellipse cx="48" cy="41" rx="15" ry="9" fill="#15803d" />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-6 48 41; 6 48 41; -6 48 41" dur="3s" repeatCount="indefinite" />
+          <rect x="60" y="38" width="27" height="6" rx="3" fill="#052e16" />
+          <circle cx="48" cy="33" r="3.5" fill="#052e16" opacity="0.6" />
+        </g>
+      </g>
+    </>
+  )
+}
+
+function Jet({ uid }: { uid: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#38bdf8" />
+          <stop offset="100%" stopColor="#0369a1" />
+        </linearGradient>
+      </defs>
+      <circle cx="48" cy="48" r="46" fill={`url(#${uid}bg)`} />
+      {/* Инверсионный след. */}
+      {[0, 1, 2].map((i) => (
+        <circle key={i} cx={22 - i * 8} cy={63 + i * 3} r={2.6 - i * 0.6} fill="#e0f2fe">
+          <animate attributeName="opacity" values="0.9;0" dur="1.5s" begin={`${i * 0.35}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0; 0 -4; 0 0" dur="1.5s" repeatCount="indefinite" />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-6 48 46; 6 48 46; -6 48 46" dur="3s" repeatCount="indefinite" />
+          <path d="M42 46 L32 28 L40 28 L56 44 Z" fill="#94a3b8" />
+          <path d="M42 50 L34 66 L42 64 L56 51 Z" fill="#94a3b8" />
+          <path d="M30 50 L66 40 L79 44 L66 50 L34 58 Z" fill="#e5e7eb" />
+          <path d="M30 50 L66 40 L79 44 L66 50 Z" fill="#cbd5e1" />
+          <circle cx="35" cy="50" r="3" fill="#38bdf8" opacity="0.85" />
+        </g>
+      </g>
+    </>
+  )
+}
+
+function Heart({ uid }: { uid: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fb7185" />
+          <stop offset="100%" stopColor="#be123c" />
+        </linearGradient>
+        <linearGradient id={`${uid}ht`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fecdd3" />
+          <stop offset="100%" stopColor="#e11d48" />
+        </linearGradient>
+      </defs>
+      <circle cx="48" cy="48" r="46" fill={`url(#${uid}bg)`} />
+      {/* Сердце бьётся — масштаб вокруг центра. */}
+      <g transform="translate(48 48)">
+        <g>
+          <animateTransform
+            attributeName="transform"
+            type="scale"
+            values="1; 1.16; 1; 1.08; 1"
+            keyTimes="0; 0.14; 0.28; 0.42; 1"
+            dur="1.2s"
+            repeatCount="indefinite"
+          />
+          <g transform="translate(-48 -48)">
+            <path
+              d="M48 78 C18 58 16 38 30 29 C41 22 48 32 48 32 C48 32 55 22 66 29 C80 38 78 58 48 78 Z"
+              fill={`url(#${uid}ht)`}
+            />
+            <path d="M34 40 C36 34 42 33 45 36" stroke="#fff1f2" strokeWidth="2.4" fill="none" strokeLinecap="round" opacity="0.7" />
+          </g>
+        </g>
+      </g>
+      {/* Маленькие сердечки улетают вверх. */}
+      {[0, 1].map((i) => (
+        <g key={i}>
+          <animateTransform attributeName="transform" type="translate" values="0 6; 0 -20" dur="2.6s" begin={`${i * 1.3}s`} repeatCount="indefinite" />
+          <path d={`M${28 + i * 40} 30 c-4 -4 -10 -3 -10 3 c0 5 10 11 10 11 c0 0 10 -6 10 -11 c0 -6 -6 -7 -10 -3 z`} fill="#fecdd3" opacity="0.9">
+            <animate attributeName="opacity" values="0; 0.95; 0.95; 0" dur="2.6s" begin={`${i * 1.3}s`} repeatCount="indefinite" />
+          </path>
+        </g>
+      ))}
+    </>
+  )
+}
+
+function Star({ uid }: { uid: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fde047" />
+          <stop offset="100%" stopColor="#b45309" />
+        </linearGradient>
+        <linearGradient id={`${uid}st`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fffbeb" />
+          <stop offset="55%" stopColor="#fbbf24" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+      </defs>
+      <circle cx="48" cy="48" r="46" fill={`url(#${uid}bg)`} />
+      <g>
+        <animateTransform
+          attributeName="transform"
+          type="rotate"
+          values="0 48 48; 8 48 48; 0 48 48; -8 48 48; 0 48 48"
+          dur="4s"
+          repeatCount="indefinite"
+        />
+        <path
+          d="M48 18 L55.6 39.5 L76.5 40.7 L60.4 54 L65.6 74.3 L48 63 L30.4 74.3 L35.6 54 L19.5 40.7 L40.4 39.5 Z"
+          fill={`url(#${uid}st)`}
+          stroke="#92400e"
+          strokeWidth="1.4"
+        />
+      </g>
+      {/* Пробегающий блик. */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="-30 -30; 30 30" dur="2s" repeatCount="indefinite" />
+        <rect x="24" y="30" width="8" height="52" fill="#ffffff" opacity="0.35" transform="rotate(38 28 56)" />
+      </g>
+      {/* Искры. */}
+      {[
+        { cx: 24, cy: 26 },
+        { cx: 74, cy: 30 },
+        { cx: 70, cy: 74 },
+      ].map((s, i) => (
+        <circle key={i} cx={s.cx} cy={s.cy} r="2" fill="#fffbeb">
+          <animate attributeName="opacity" values="0;1;0" dur="1.6s" begin={`${i * 0.5}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </>
+  )
+}
+
+function Letter({ uid }: { uid: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#a78bfa" />
+          <stop offset="100%" stopColor="#4c1d95" />
+        </linearGradient>
+      </defs>
+      <circle cx="48" cy="48" r="46" fill={`url(#${uid}bg)`} />
+      {/* Сердечко вылетает из конверта. */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 10; 0 -20" dur="2.6s" repeatCount="indefinite" />
+        <path d="M48 34 c-5 -6 -14 -4 -14 3 c0 7 14 16 14 16 c0 0 14 -9 14 -16 c0 -7 -9 -9 -14 -3 z" fill="#f472b6">
+          <animate attributeName="opacity" values="0; 1; 1; 0" keyTimes="0; 0.18; 0.72; 1" dur="2.6s" repeatCount="indefinite" />
+        </path>
+      </g>
+      <rect x="20" y="42" width="56" height="36" rx="5" fill="#f5f3ff" />
+      <path d="M22 46 L48 62 L74 46" fill="none" stroke="#ddd6fe" strokeWidth="2" />
+      {/* Клапан открывается и закрывается. */}
+      <g>
+        <animateTransform
+          attributeName="transform"
+          type="rotate"
+          values="0 48 44; -160 48 44; -160 48 44; 0 48 44"
+          keyTimes="0; 0.32; 0.86; 1"
+          dur="3.6s"
+          repeatCount="indefinite"
+        />
+        <path d="M20 44 L48 62 L76 44 Z" fill="#ddd6fe" />
+        <path d="M20 44 L48 62 L76 44" fill="none" stroke="#c4b5fd" strokeWidth="2" />
+      </g>
+    </>
+  )
+}
+
+function Tea({ uid }: { uid: string }) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${uid}bg`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fcd34d" />
+          <stop offset="100%" stopColor="#b45309" />
+        </linearGradient>
+      </defs>
+      <circle cx="48" cy="48" r="46" fill={`url(#${uid}bg)`} />
+      {/* Пар поднимается и тает. */}
+      {[0, 1, 2].map((i) => (
+        <path
+          key={i}
+          d={`M${38 + i * 9} 42 q4 -6 0 -12 q-4 -6 0 -12`}
+          fill="none"
+          stroke="#fff7ed"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        >
+          <animate attributeName="opacity" values="0.1; 0.8; 0.1" dur="2.4s" begin={`${i * 0.5}s`} repeatCount="indefinite" />
+          <animateTransform attributeName="transform" type="translate" values="0 8; 0 -8" dur="2.4s" begin={`${i * 0.5}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+      {/* Ручка кружки. */}
+      <path d="M68 56 a10 10 0 0 1 0 18" fill="none" stroke="#e5e7eb" strokeWidth="4.5" />
+      {/* Сама кружка. */}
+      <path d="M28 52 H68 V74 a7 7 0 0 1 -7 7 H35 a7 7 0 0 1 -7 -7 Z" fill="#f8fafc" />
+      <ellipse cx="48" cy="52" rx="20" ry="5.5" fill="#fde68a" />
+      <path d="M48 60 l2.4 5 5.4 0.7 -3.9 3.7 1 5.3 -4.9 -2.6 -4.9 2.6 1 -5.3 -3.9 -3.7 5.4 -0.7 z" fill="#b45309" opacity="0.75" />
     </>
   )
 }

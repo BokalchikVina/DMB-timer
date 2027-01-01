@@ -74,7 +74,7 @@ function Shell() {
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-[22px] leading-none font-extrabold tracking-tight text-white">
             ДМБ
-            <span className="ml-1.5 align-middle text-[var(--glow)]">·</span>
+            <span className="glow-pulse ml-1.5 align-middle text-[var(--glow)]">·</span>
             <span className="ml-1.5 align-middle text-[12px] font-bold tracking-normal text-white/50">
               {p.daysLeft > 0 ? `${p.daysLeft} ${daysWord(p.daysLeft)}` : 'дембель!'}
             </span>
@@ -98,17 +98,19 @@ function Shell() {
         style={{ contain: 'layout paint' }}
       >
         <Suspense fallback={<ScreenFallback />}>
-          {overlay === 'settings' ? (
-            <Settings onBack={() => setOverlay(null)} />
-          ) : tab === 'home' ? (
-            <Overview onOpenEvents={() => setTab('events')} />
-          ) : tab === 'events' ? (
-            <Events />
-          ) : tab === 'chat' ? (
-            <Chat />
-          ) : (
-            <Album />
-          )}
+          <div key={overlay ?? tab} className="screen-in">
+            {overlay === 'settings' ? (
+              <Settings onBack={() => setOverlay(null)} />
+            ) : tab === 'home' ? (
+              <Overview onOpenEvents={() => setTab('events')} />
+            ) : tab === 'events' ? (
+              <Events />
+            ) : tab === 'chat' ? (
+              <Chat />
+            ) : (
+              <Album />
+            )}
+          </div>
         </Suspense>
       </main>
 

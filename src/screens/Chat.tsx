@@ -126,7 +126,7 @@ export function Chat() {
         <SectionTitle
           action={
             <Chip className={status === 'online' ? 'border-[var(--glow)]/40 text-[var(--glow)]' : 'border-white/12'}>
-              <span className="size-1.5 rounded-full" style={{ background: st.color }} />
+              <span className="pulse-dot size-1.5 rounded-full" style={{ background: st.color }} />
               {st.label}
             </Chip>
           }
@@ -208,7 +208,7 @@ export function Chat() {
         <div className="chat-scroll flex h-[54vh] flex-col gap-2 overflow-y-auto pr-1">
           {messages.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-              <div className="grid size-12 place-items-center rounded-2xl bg-white/5 text-[var(--glow)]">
+              <div className="float-y grid size-12 place-items-center rounded-2xl bg-white/5 text-[var(--glow)]">
                 <HugeiconsIcon icon={BubbleChatIcon} size={22} />
               </div>
               <p className="font-display text-[15px] font-bold text-white">Тишина в эфире</p>
@@ -227,7 +227,9 @@ export function Chat() {
                       {!mine && (
                         <p className="mb-0.5 px-1 text-[11px] font-bold text-[var(--glow)]">{m.nick}</p>
                       )}
-                      <Sticker id={sticker} size={92} />
+                      <div className="pop-in">
+                        <Sticker id={sticker} size={92} />
+                      </div>
                     </div>
                   ) : (
                     <div
@@ -254,7 +256,7 @@ export function Chat() {
 
       {/* Стикеры */}
       {showStickers && (
-        <div className="rise panel rounded-[24px] p-3">
+        <div className="pop-in panel rounded-[24px] p-3">
           <StickerPicker onPick={sendSticker} />
         </div>
       )}
