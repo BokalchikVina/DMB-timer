@@ -205,7 +205,7 @@ export function Chat() {
 
       {/* Сообщения */}
       <div className="rise panel flex flex-col rounded-[26px] p-3" style={{ '--d': '0.1s' } as never}>
-        <div className="chat-scroll flex h-[54vh] flex-col gap-2 overflow-y-auto pr-1">
+        <div className="chat-scroll flex h-[46vh] flex-col gap-2 overflow-y-auto pr-1 pb-14">
           {messages.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
               <div className="float-y grid size-12 place-items-center rounded-2xl bg-white/5 text-[var(--glow)]">
@@ -262,7 +262,10 @@ export function Chat() {
       )}
 
       {/* Ввод — строка сообщения как в Telegram */}
-      <div className="rise panel flex items-end gap-1.5 rounded-[26px] p-1.5" style={{ '--d': '0.15s' } as never}>
+      <div
+        className="rise panel panel-float sticky bottom-[var(--dock)] z-20 flex items-end gap-1.5 rounded-[26px] p-1.5 shadow-[0_10px_34px_rgba(0,0,0,0.45)]"
+        style={{ '--d': '0.15s' } as never}
+      >
         <button
           type="button"
           onClick={() => setShowStickers((v) => !v)}

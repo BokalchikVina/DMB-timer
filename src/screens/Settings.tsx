@@ -3,16 +3,18 @@ import {
   ArrowDown01Icon,
   Calendar03Icon,
   Cancel01Icon,
+  CloudDownloadIcon,
   Delete02Icon,
   Edit02Icon,
   Image01Icon,
   Moon02Icon,
   Notification01Icon,
   PlusSignIcon,
+  RefreshIcon,
   Tick02Icon,
   UserCircleIcon,
 } from '@hugeicons/core-free-icons'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 import { GlassDateReel } from '@/components/liquid-glass/glass-date-reel'
@@ -24,6 +26,15 @@ import { Chip, SectionTitle } from '@/components/bits'
 import { fileToDataUrl } from '@/lib/image'
 import { useStore } from '@/lib/store'
 import { TERMS, BRANCHES, THEMES, fmtDate, parseISO, toISO } from '@/lib/dmb'
+import {
+  APP_VERSION,
+  cachedUpdate,
+  checkForUpdate,
+  currentVersion,
+  maybeAutoCheck,
+  openExternal,
+  type UpdateInfo,
+} from '@/lib/updates'
 
 export function Settings({ onBack }: { onBack: () => void }) {
   const { soldier, state, updateSoldier, addSoldier, removeSoldier, setActive, setTheme, setEvening, setBgPhoto, reset } =
@@ -32,6 +43,38 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const [resetOpen, setResetOpen] = useState(false)
   const avatarRef = useRef<HTMLInputElement | null>(null)
   const bgRef = useRef<HTMLInputElement | null>(null)
+
+  // ── Обновления: версия, проверка и загрузка новой сборки ──────────────────
+  const [ver, setVer] = useState(APP_VERSION)
+  const [checking, setChecking] = useState(false)
+  const [upd, setUpd] = useState<UpdateInfo | null>(() => cachedUpdate())
+
+  useEffect(() => {
+    void currentVersion().then(setVer)
+    // Подтягиваем результат фоновой проверки, чтобы раздел открывался уже «в курсе».
+    void maybeAutoCheck().then((u) => u && setUpd(u))
+  }, [])
+
+  const doCheck = async () => {
+    setChecking(true)
+    const info = await checkForUpdate()
+    setChecking(false)
+    if (!info) {
+      toast.error('Не удалось проверить', { description: 'Проверь связь с интернетом и попробуй снова' })
+      return
+    }
+    setUpd(info)
+    if (info.hasUpdate) {
+      toast.success(`Вышла версия ${info.latest}`, { description: 'Нажми «Скачать», чтобы обновиться' })
+    } else {
+      toast.success('У тебя последняя версия', { description: `v${info.current}` })
+    }
+  }
+
+  const doDownload = () => {
+    const url = upd?.apkUrl ?? upd?.pageUrl
+    if (url) void openExternal(url)
+  }
 
   if (!soldier) return null
 
@@ -314,6 +357,58 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <AdBlock />
       </div>
 
+      {/* Обновления приложения */}
+      <div className="rise" style={{ '--d': '0.13s' } as never}>
+        <SectionTitle
+          action={
+            upd?.hasUpdate ? (
+              <Chip className="border-[var(--glow)]/40 text-[var(--glow)]">доступно v{upd.latest}</Chip>
+            ) : undefined
+          }
+        >
+          Обновления
+        </SectionTitle>
+        <div className="panel flex flex-col gap-3 rounded-[28px] p-4">
+          <div className="flex items-center gap-3">
+            <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[var(--wave-1)]/30 to-[var(--wave-3)]/25 text-[var(--glow)]">
+              <HugeiconsIcon icon={RefreshIcon} size={24} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-semibold text-white/90">
+                Текущая версия · v{ver}
+              </p>
+              <p className="text-[11.5px] text-white/45">
+                {upd?.hasUpdate
+                  ? `Доступна новая версия v${upd.latest}`
+                  : 'Приложение само проверяет новые версии раз в сутки'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-2.5">
+            <GlassButton
+              size="lg"
+              className="flex-1"
+              icon={<HugeiconsIcon icon={RefreshIcon} />}
+              onClick={() => void doCheck()}
+            >
+              {checking ? 'Проверяем…' : 'Проверить обновления'}
+            </GlassButton>
+            {upd?.hasUpdate && (
+              <GlassButton
+                material="tinted"
+                size="lg"
+                className="flex-1 bg-[var(--glow)]/20"
+                icon={<HugeiconsIcon icon={CloudDownloadIcon} />}
+                onClick={doDownload}
+              >
+                Скачать v{upd.latest}
+              </GlassButton>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Мои бойцы */}
       <div className="rise" style={{ '--d': '0.15s' } as never}>
         <SectionTitle
@@ -402,7 +497,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
       </div>
 
       <div className="flex items-center justify-center gap-2 py-2 text-[11px] text-white/30">
-        ДМБ Таймер · v1.0 · всё бесплатно
+        ДМБ Таймер · v{ver} · всё бесплатно
       </div>
 
       <div className="h-2" />

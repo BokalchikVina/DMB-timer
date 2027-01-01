@@ -14,6 +14,7 @@ import { GlassButton, GlassTabs, setGlassEnabled, type GlassTabOption } from '@/
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { StoreProvider, useStore } from '@/lib/store'
 import { daysWord, progress } from '@/lib/dmb'
+import { maybeAutoCheck } from '@/lib/updates'
 import Overview from '@/screens/Overview'
 import Events from '@/screens/Events'
 import Settings from '@/screens/Settings'
@@ -51,6 +52,27 @@ function Shell() {
   const { soldier, state } = useStore()
   const [tab, setTab] = useState<Tab>('home')
   const [overlay, setOverlay] = useState<Overlay>(null)
+  const [updateV, setUpdateV] = useState<string | null>(null)
+
+  // Фоновый скан новых версий — не чаще раза в сутки, через несколько секунд
+  // после запуска, чтобы не мешать старту. Если есть обновление — подскажем.
+  useEffect(() => {
+    let alive = true
+    const t = window.setTimeout(() => {
+      void maybeAutoCheck().then((u) => {
+        if (!alive || !u) return
+        setUpdateV(u.latest)
+        toast(`Доступно обновление v${u.latest}`, {
+          description: 'Открой «Настройки» и скачай новую версию',
+          action: { label: 'Открыть', onAction: () => setOverlay('settings') },
+        })
+      })
+    }, 2600)
+    return () => {
+      alive = false
+      window.clearTimeout(t)
+    }
+  }, [])
 
   // Первичная настройка — пока нет ни одного бойца.
   if (!soldier) {
@@ -84,17 +106,23 @@ function Shell() {
           </p>
         </div>
 
-        <GlassButton
-          size="md"
-          icon={<HugeiconsIcon icon={Settings01Icon} />}
-          onClick={() => setOverlay((v) => (v === 'settings' ? null : 'settings'))}
-          aria-label="Настройки"
-        />
+        <div className="relative">
+          <GlassButton
+            size="md"
+            icon={<HugeiconsIcon icon={Settings01Icon} />}
+            onClick={() => setOverlay((v) => (v === 'settings' ? null : 'settings'))}
+            aria-label="Настройки"
+          />
+          {/* Точка-намёк: есть новая версия */}
+          {updateV && (
+            <span className="pointer-events-none absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[var(--glow)] ring-2 ring-[var(--ink)]" />
+          )}
+        </div>
       </header>
 
       {/* ── Экран ─────────────────────────────────────────────────────────── */}
       <main
-        className="flex-1 px-4 pt-1 pb-[196px]"
+        className="flex-1 px-4 pt-1 pb-[var(--dock)]"
         style={{ contain: 'layout paint' }}
       >
         <Suspense fallback={<ScreenFallback />}>

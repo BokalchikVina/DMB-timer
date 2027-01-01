@@ -9,14 +9,31 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
+    <!-- Основная тема приложения: тёмная, без ActionBar, на весь экран.
+         windowLayoutInDisplayCutoutMode=shortEdges разрешает окну занимать
+         область «моноброви»/выреза камеры, а непрозрачные цвета системных
+         панелей совпадают с фоном приложения — полосы сверху и снизу сливаются
+         с интерфейсом и не выглядят обрезанными. Вместе с
+         android.adjustMarginsForEdgeToEdge=auto в capacitor.config.json контент
+         WebView никогда не уезжает под камеру. -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/dmb_ink</item>
+        <item name="android:statusBarColor">@color/dmb_ink</item>
+        <item name="android:navigationBarColor">@color/dmb_ink</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="android:windowBackground">@color/dmb_ink</item>
+        <item name="android:statusBarColor">@color/dmb_ink</item>
+        <item name="android:navigationBarColor">@color/dmb_ink</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 </resources>
