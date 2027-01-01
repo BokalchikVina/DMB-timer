@@ -118,7 +118,6 @@ export function Chat() {
     setMessages([])
   }
 
-  const activePool = CHAT_POOLS.find((p) => p.key === pool)
   const st = STATUS[status]
 
   return (
@@ -260,32 +259,42 @@ export function Chat() {
         </div>
       )}
 
-      {/* Ввод */}
-      <div className="flex items-center gap-2">
-        <GlassButton
-          size="lg"
-          material={showStickers ? 'tinted' : 'clear'}
-          className={showStickers ? 'bg-[var(--glow)]/20' : ''}
-          icon={<HugeiconsIcon icon={showStickers ? Cancel01Icon : SmileIcon} />}
+      {/* Ввод — строка сообщения как в Telegram */}
+      <div className="rise panel flex items-end gap-1.5 rounded-[26px] p-1.5" style={{ '--d': '0.15s' } as never}>
+        <button
+          type="button"
           onClick={() => setShowStickers((v) => !v)}
           aria-label="Стикеры"
-        />
+          className={`grid size-11 shrink-0 place-items-center rounded-full transition-colors ${
+            showStickers ? 'bg-[var(--glow)]/20 text-[var(--glow)]' : 'text-white/60 active:text-white'
+          }`}
+        >
+          <HugeiconsIcon icon={showStickers ? Cancel01Icon : SmileIcon} size={22} />
+        </button>
+
         <GlassInput
           size="lg"
           className="w-full"
-          placeholder={`${activePool?.label ?? 'Общий'} · напиши что-нибудь`}
+          placeholder="Сообщение"
           value={draft}
           onValueChange={(v) => setDraft(v)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              send()
+            }
+          }}
         />
-        <GlassButton
-          material="tinted"
-          className="bg-[var(--accent)] text-black"
-          size="lg"
-          icon={<HugeiconsIcon icon={ArrowRight01Icon} />}
+
+        <button
+          type="button"
           onClick={send}
+          disabled={!draft.trim()}
+          aria-label="Отправить"
+          className="grid size-12 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-black transition-transform active:scale-90 disabled:opacity-40"
         >
-          Отправить
-        </GlassButton>
+          <HugeiconsIcon icon={ArrowRight01Icon} size={22} />
+        </button>
       </div>
 
       <p className="px-1 text-[11px] leading-snug text-white/35">

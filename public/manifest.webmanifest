@@ -3,7 +3,8 @@
   "short_name": "ДМБ",
   "description": "Красивый счётчик дней до дембеля: прогресс службы, важные даты и статистика.",
   "lang": "ru",
-  "start_url": "/",
+  "start_url": ".",
+  "scope": ".",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#05060a",
@@ -11,7 +12,7 @@
   "categories": ["utilities", "lifestyle"],
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

@@ -32,7 +32,8 @@ export async function saveAlbumPhoto(id: string, dataUrl: string): Promise<strin
   try {
     localStorage.setItem(WEB_PREFIX + id, dataUrl)
   } catch {
-    /* переполнение — фото слишком тяжёлое для веба */
+    // Переполнение localStorage — фото реально не сохранилось, сообщаем наверх.
+    throw new Error('Хранилище браузера переполнено')
   }
   return `web:${id}`
 }

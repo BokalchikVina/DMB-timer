@@ -19,6 +19,7 @@ import { GlassDateReel } from '@/components/liquid-glass/glass-date-reel'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { toast } from '@/components/liquid-glass/glass-toast'
+import { AdBlock } from '@/components/AAds'
 import { Chip, SectionTitle } from '@/components/bits'
 import { fileToDataUrl } from '@/lib/image'
 import { useStore } from '@/lib/store'
@@ -305,6 +306,12 @@ export function Settings({ onBack }: { onBack: () => void }) {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Реклама — мягко интегрирована в интерфейс */}
+      <div className="rise" style={{ '--d': '0.12s' } as never}>
+        <SectionTitle>Реклама</SectionTitle>
+        <AdBlock />
       </div>
 
       {/* Мои бойцы */}

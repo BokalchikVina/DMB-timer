@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 import { toast } from '@/components/liquid-glass/glass-toast'
+import { AdBlock } from '@/components/AAds'
 import { Empty, SectionTitle } from '@/components/bits'
 import { deleteAlbumPhoto, readAlbumPhoto, saveAlbumPhoto } from '@/lib/album'
 import { fileToDataUrl } from '@/lib/image'
 import { useStore } from '@/lib/store'
+import { uid } from '@/lib/dmb'
 
 export function Album() {
   const { state, addAlbumPhoto, removeAlbumPhoto } = useStore()
@@ -37,20 +39,33 @@ export function Album() {
     if (!files || files.length === 0) return
     setBusy(true)
     let added = 0
-    for (const file of Array.from(files).slice(0, 20)) {
-      if (!file.type.startsWith('image/')) continue
-      try {
-        const dataUrl = await fileToDataUrl(file, 1400, 0.82)
-        const photo = addAlbumPhoto({ name: file.name || 'photo.jpg', addedAt: Date.now() })
-        await saveAlbumPhoto(photo.id, dataUrl)
-        added += 1
-      } catch {
-        /* пропускаем битый файл */
+    let failed = 0
+    try {
+      for (const file of Array.from(files).slice(0, 20)) {
+        // Тип у файла бывает пустым (системный пикер Android) — по нему не отбраковываем.
+        if (file.type && !file.type.startsWith('image/')) continue
+        try {
+          const dataUrl = await fileToDataUrl(file, 1400, 0.82)
+          // Сначала пишем файл, только потом метаданные — чтобы не было «битых» записей.
+          const id = uid('ph')
+          await saveAlbumPhoto(id, dataUrl)
+          addAlbumPhoto({ id, name: file.name || 'photo.jpg', addedAt: Date.now() })
+          added += 1
+        } catch (err) {
+          failed += 1
+          console.error('Не удалось добавить фото в альбом:', err)
+        }
       }
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
-    if (added > 0) toast.success(`Добавлено: ${added}`, { description: 'Хранятся в защищённой папке приложения' })
-    else toast.error('Не получилось добавить фото')
+    if (added > 0) {
+      toast.success(`Добавлено: ${added}`, { description: 'Хранятся в защищённой папке приложения' })
+    } else if (failed > 0) {
+      toast.error('Не получилось добавить фото', { description: 'Файл повреждён или формат не поддерживается' })
+    } else {
+      toast.error('Выбери изображения')
+    }
   }
 
   const remove = async (id: string) => {
@@ -161,6 +176,11 @@ export function Album() {
           </div>
         </div>
       )}
+
+      {/* Реклама — встроена в ленту, в стиле панелей */}
+      <div className="rise" style={{ '--d': '0.09s' } as never}>
+        <AdBlock />
+      </div>
 
       <div className="h-2" />
     </div>
