@@ -11,7 +11,7 @@ import { App as CapApp } from '@capacitor/app'
 import { RuStoreUpdate, isAndroidNative } from '@/lib/native'
 
 /** Текущая версия сборки. Держим в одном месте вместе с package.json/build.gradle. */
-export const APP_VERSION = '1.3.0'
+export const APP_VERSION = '1.4.0'
 
 const REPO = 'BokalchikVina/DMB-timer'
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`
