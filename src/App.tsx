@@ -6,7 +6,7 @@ import {
   Image01Icon,
   Settings01Icon,
 } from '@hugeicons/core-free-icons'
-import { useEffect, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 
 import { AAds } from '@/components/AAds'
 import { Aurora } from '@/components/Aurora'
@@ -53,6 +53,29 @@ function Shell() {
   const [tab, setTab] = useState<Tab>('home')
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [updateV, setUpdateV] = useState<string | null>(null)
+  const headerRef = useRef<HTMLElement | null>(null)
+  const dockRef = useRef<HTMLDivElement | null>(null)
+
+  // Меряем реальные высоты шапки и нижнего дока и кладём в CSS-переменные.
+  // На них опирается высота чата: лента и поле ввода занимают экран ровно,
+  // без «обрезания» и без зазоров на разных телефонах.
+  useEffect(() => {
+    const head = headerRef.current
+    const dock = dockRef.current
+    const apply = () => {
+      if (head) document.documentElement.style.setProperty('--head', `${head.offsetHeight}px`)
+      if (dock) document.documentElement.style.setProperty('--dock', `${dock.offsetHeight}px`)
+    }
+    apply()
+    const ro = new ResizeObserver(apply)
+    if (head) ro.observe(head)
+    if (dock) ro.observe(dock)
+    window.addEventListener('orientationchange', apply)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('orientationchange', apply)
+    }
+  }, [soldier, tab, overlay])
 
   // Фоновый скан новых версий — не чаще раза в сутки, через несколько секунд
   // после запуска, чтобы не мешать старту. Если есть обновление — подскажем.
@@ -92,7 +115,9 @@ function Shell() {
       <Aurora photo={state.bgPhoto} />
 
       {/* ── Шапка ─────────────────────────────────────────────────────────── */}
-      <header className="head-fade safe-t sticky top-0 z-20 flex items-center gap-3 px-4 pb-2">
+      <header ref={headerRef} className="safe-t sticky top-0 z-20 flex items-center gap-3 px-4 pb-2">
+        {/* Прогрессивное размытие под шапкой: контент, уезжающий вверх, мутнеет */}
+        <div className="head-blur pointer-events-none absolute inset-x-0 top-0 -z-10 h-[130%]" aria-hidden />
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-[22px] leading-none font-extrabold tracking-tight text-white">
             ДМБ
@@ -142,11 +167,11 @@ function Shell() {
         </Suspense>
       </main>
 
-      {/* ── Градиент снизу: контент растворяется, панель всегда видно ──────── */}
-      <div className="bottom-fade pointer-events-none fixed inset-x-0 bottom-0 z-20" aria-hidden />
+      {/* ── Размытие снизу: контент под доком мутнеет, панель всегда видно ─── */}
+      <div className="bottom-blur pointer-events-none fixed inset-x-0 bottom-0 z-20" aria-hidden />
 
       {/* ── Реклама a-ads + нижняя навигация ──────────────────────────────── */}
-      <div className="safe-b pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 pt-2">
+      <div ref={dockRef} className="safe-b pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 pt-2">
         <AAds />
         <div className="pointer-events-auto px-4">
           <div className="panel rounded-full p-1.5">

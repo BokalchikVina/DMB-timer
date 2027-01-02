@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 
 /** Текущая версия сборки. Держим в одном месте вместе с package.json/build.gradle. */
-export const APP_VERSION = '1.1.0'
+export const APP_VERSION = '1.2.0'
 
 const REPO = 'BokalchikVina/DMB-timer'
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`

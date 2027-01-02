@@ -22,6 +22,9 @@
   /* Высота нижнего «дока» (реклама + навигация): столько контента прячется
      за ним. Одна переменная на padding контента и на прилипание ввода чата. */
   --dock: 196px;
+  /* Высота шапки. Реальное значение пишет App.tsx, замеряя header на лету;
+     здесь — разумный запасной вариант для первого кадра. */
+  --head: 68px;
 
   --wave-1: #38bdf8;
   --wave-2: #22d3ee;
@@ -191,27 +194,23 @@
     0 8px 30px rgba(0, 0, 0, 0.28);
 }
 
-/* ── Bottom fade: content dissolves into the floor so the nav bar always reads */
-.bottom-fade {
-  height: 204px;
-  background: linear-gradient(
-    to top,
-    var(--ink) 0%,
-    var(--ink) 40%,
-    color-mix(in srgb, var(--ink) 82%, transparent) 64%,
-    transparent 100%
-  );
+/* ── Прогрессивное размытие у краёв экрана (как в Telegram) ─────────────────
+   Не затемняем фон, а РАЗМЫВАЕМ его: слой с `backdrop-filter` маскируется
+   градиентом, поэтому размытие плавно сходит на нет к середине экрана.
+   Маска на отдельном слое — иначе она срезала бы и текст шапки. */
+.head-blur {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 42%, transparent 100%);
 }
 
-/* Header shadow-line: the title stays readable while content scrolls under it.
-   Plain gradient, no backdrop-filter — cheap on weak phones. */
-.head-fade {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--ink) 92%, transparent) 0%,
-    color-mix(in srgb, var(--ink) 70%, transparent) 60%,
-    transparent 100%
-  );
+.bottom-blur {
+  height: 208px;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%);
 }
 
 /* Entrance: one orchestrated rise, staggered by --d. No blur — animating a
