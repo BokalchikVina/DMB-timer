@@ -71,6 +71,8 @@ export type AppState = {
   album: AlbumPhoto[]
   /** Анонимный ник для чата. */
   chatNick: string | null
+  /** Привязанный Telegram: @username без «@», либо null. */
+  telegram: string | null
 }
 
 let seq = 0
@@ -315,6 +317,7 @@ export function defaultState(): AppState {
     bgPhoto: null,
     album: [],
     chatNick: null,
+    telegram: null,
   }
 }
 

@@ -36,6 +36,8 @@ type Store = {
   addAlbumPhoto: (p: Omit<AlbumPhoto, 'id'> & { id?: string }) => AlbumPhoto
   removeAlbumPhoto: (id: string) => void
   setChatNick: (nick: string) => void
+  /** Привязать/отвязать Telegram: @username без «@», либо null. */
+  setTelegram: (username: string | null) => void
   reset: () => void
 }
 
@@ -128,6 +130,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, chatNick: nick }))
   }, [])
 
+  const setTelegram: Store['setTelegram'] = useCallback((username) => {
+    setState((prev) => ({ ...prev, telegram: username }))
+  }, [])
+
   const reset: Store['reset'] = useCallback(() => {
     setState((prev) => ({ ...defaultState(), launches: prev.launches }))
   }, [])
@@ -153,6 +159,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addAlbumPhoto,
       removeAlbumPhoto,
       setChatNick,
+      setTelegram,
       reset,
     }),
     [
@@ -170,6 +177,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addAlbumPhoto,
       removeAlbumPhoto,
       setChatNick,
+      setTelegram,
       reset,
     ],
   )

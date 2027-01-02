@@ -1,6 +1,6 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Add01Icon, Cancel01Icon, Delete02Icon, Image01Icon, Shield01Icon } from '@hugeicons/core-free-icons'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { GlassButton } from '@/components/liquid-glass'
 import { toast } from '@/components/liquid-glass/glass-toast'
@@ -9,6 +9,7 @@ import { Empty, SectionTitle } from '@/components/bits'
 import { deleteAlbumPhoto, readAlbumPhoto, saveAlbumPhoto } from '@/lib/album'
 import { fileToDataUrl } from '@/lib/image'
 import { useStore } from '@/lib/store'
+import { useSwipe } from '@/lib/useSwipe'
 import { uid } from '@/lib/dmb'
 
 export function Album() {
@@ -76,6 +77,82 @@ export function Album() {
   }
 
   const currentId = viewer ? album.find((p) => p.id === viewer) : null
+
+  // ── Свайп по фото в полноэкранном просмотре: влево/вправо — соседнее ──────
+  const idx = viewer ? album.findIndex((p) => p.id === viewer) : -1
+  const photoRef = useRef<HTMLDivElement | null>(null)
+  const photoAnim = useRef(false)
+  const [photoDrag, setPhotoDrag] = useState(false)
+
+  const setPhoto = useSwipe<HTMLDivElement>({
+    stopPropagation: true,
+    onStart: () => {
+      const el = photoRef.current
+      if (!el || photoAnim.current) return
+      el.style.transition = 'none'
+      el.style.willChange = 'transform'
+      setPhotoDrag(true)
+    },
+    onMove: (dx) => {
+      const el = photoRef.current
+      if (!el || photoAnim.current) return
+      el.style.transform = `translate3d(${dx}px,0,0)`
+      el.style.opacity = `${Math.max(0.6, 1 - Math.abs(dx) / 900)}`
+    },
+    onEnd: (dx, _dy, vx) => {
+      const el = photoRef.current
+      setPhotoDrag(false)
+      if (!el) return
+      const w = window.innerWidth || 360
+      const commit = (Math.abs(dx) > w * 0.22 || Math.abs(vx) > 0.45) && Math.abs(dx) > 44
+      const dir = dx < 0 ? 1 : -1
+      const ni = idx + dir
+      photoAnim.current = true
+
+      if (!commit || ni < 0 || ni >= album.length) {
+        el.style.transition = `transform 240ms var(--ease-spring), opacity 240ms var(--ease-out)`
+        el.style.transform = 'translate3d(0,0,0)'
+        el.style.opacity = '1'
+        window.setTimeout(() => {
+          el.style.transition = ''
+          el.style.transform = ''
+          el.style.opacity = ''
+          el.style.willChange = ''
+          photoAnim.current = false
+        }, 260)
+        return
+      }
+
+      el.style.transition = `transform 240ms var(--ease-in-out), opacity 240ms var(--ease-out)`
+      el.style.transform = `translate3d(${dx < 0 ? -w : w}px,0,0)`
+      el.style.opacity = '0'
+      window.setTimeout(() => {
+        setViewer(album[ni].id)
+        el.style.transition = 'none'
+        el.style.transform = `translate3d(${dx < 0 ? w : -w}px,0,0)`
+        requestAnimationFrame(() => {
+          el.style.transition = `transform 240ms var(--ease-out), opacity 240ms var(--ease-out)`
+          el.style.transform = 'translate3d(0,0,0)'
+          el.style.opacity = '1'
+          window.setTimeout(() => {
+            el.style.transition = ''
+            el.style.transform = ''
+            el.style.opacity = ''
+            el.style.willChange = ''
+            photoAnim.current = false
+          }, 260)
+        })
+      }, 240)
+    },
+  })
+
+  const attachPhoto = useCallback(
+    (n: HTMLDivElement | null) => {
+      photoRef.current = n
+      setPhoto(n)
+    },
+    [setPhoto],
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -163,7 +240,10 @@ export function Album() {
               <GlassButton size="md" icon={<HugeiconsIcon icon={Cancel01Icon} />} aria-label="Закрыть" onClick={() => setViewer(null)} />
             </div>
           </div>
-          <div className="flex flex-1 items-center justify-center px-3 pb-6">
+          <div
+            ref={attachPhoto}
+            className={`flex flex-1 items-center justify-center px-3 pb-6 ${photoDrag ? '[touch-action:pan-y]' : ''}`}
+          >
             {thumbs[currentId.id] ? (
               <img
                 src={thumbs[currentId.id] as string}

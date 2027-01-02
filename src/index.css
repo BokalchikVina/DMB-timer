@@ -256,6 +256,10 @@
   /* Смена экрана (вкладки/настройки): мягкий подъём с лёгким масштабом. */
   .screen-in { animation: screen-in 0.42s var(--ease-out) both; }
 
+  /* Направленный вход при свайпе между вкладками. */
+  .screen-x-next { animation: screen-x-next 0.34s var(--ease-out) both; }
+  .screen-x-prev { animation: screen-x-prev 0.34s var(--ease-out) both; }
+
   /* Появление «выпрыгиванием»: стикеры, модалки, тосты. */
   .pop-in { animation: pop-in 0.44s var(--ease-spring) both; }
 
@@ -270,6 +274,9 @@
 
   /* Плавное «дыхание» размера — для активной кнопки навигации. */
   .bob { animation: bob 2.6s var(--ease-in-out) infinite; }
+
+  /* Иконка выбранной вкладки: пружинистый «подскок» при переключении. */
+  .tab-ic-pop { animation: tab-ic-pop 0.5s var(--ease-spring) both; }
 }
 
 /* Тактильный отклик на нажатие — для кнопок и стикеров. */
@@ -285,6 +292,19 @@
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.992);
+  }
+}
+/* Направленный вход: новая вкладка въезжает с той стороны, куда ушёл палец. */
+@keyframes screen-x-next {
+  from {
+    opacity: 0;
+    transform: translateX(34%);
+  }
+}
+@keyframes screen-x-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-34%);
   }
 }
 @keyframes pop-in {
@@ -310,9 +330,46 @@
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2px); }
 }
+/* Иконка выбранной вкладки: «брыньк-брыньк» — подскок с перекрутом и отскоком. */
+@keyframes tab-ic-pop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-5px) scale(1.22) rotate(-6deg); }
+  60% { transform: translateY(1px) scale(0.94) rotate(3deg); }
+  80% { transform: translateY(-1px) scale(1.05) rotate(-1deg); }
+  100% { transform: translateY(0) scale(1) rotate(0deg); }
+}
 
 .safe-b { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 .safe-t { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+
+/* ── Свайп между экранами ────────────────────────────────────────────────────
+   Обёртка, которой движок жестов задаёт translate3d руками. laytout paint,
+   чтобы поездка экрана шла на GPU-композите, без перерисовки соседей. */
+.swipe-track {
+  position: relative;
+  contain: layout paint;
+  will-change: transform;
+}
+/* Во время перетаскивания не отдаём браузеру вертикальный скролл — иначе
+   страница дёргается вместе с экраном. Горизонталь мы забираем сами. */
+.swipe-track-drag {
+  touch-action: pan-y;
+}
+
+/* ── Пилюля нижней навигации ─────────────────────────────────────────────────
+   В CSS-режиме (WebGL-стекло выключено) выбранная вкладка подсвечивается
+   отдельной «пилюлей»: она перекатывается между пунктами с пружинкой —
+   тот самый «брыньк-брыньк». Позицию и ширину ставит glass-tabs.tsx. */
+.tab-pill {
+  transition:
+    transform 0.42s var(--ease-spring),
+    width 0.28s var(--ease-out);
+  will-change: transform, width;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-pill { transition: none; }
+}
+
 
 /* Плавный скролл ленты сообщений: инерция как в нативном списке Telegram и
    без «протаскивания» прокрутки на страницу под списком. */

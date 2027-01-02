@@ -6,12 +6,13 @@ import {
   Image01Icon,
   Settings01Icon,
 } from '@hugeicons/core-free-icons'
-import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react'
 
 import { AAds } from '@/components/AAds'
 import { Aurora } from '@/components/Aurora'
 import { GlassButton, GlassTabs, setGlassEnabled, type GlassTabOption } from '@/components/liquid-glass'
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
+import { useSwipe } from '@/lib/useSwipe'
 import { StoreProvider, useStore } from '@/lib/store'
 import { daysWord, progress } from '@/lib/dmb'
 import { maybeAutoCheck, rustoreCheck, rustoreStartUpdate } from '@/lib/updates'
@@ -50,6 +51,42 @@ const TABS: GlassTabOption<Tab>[] = [
   { value: 'album', label: 'Фото', icon: <HugeiconsIcon icon={Image01Icon} /> },
 ]
 
+/** Порядок вкладок для свайпа: влево — следующая, вправо — предыдущая. */
+const TAB_ORDER: Tab[] = ['home', 'events', 'chat', 'album']
+
+// ── Анимация свайпа ─────────────────────────────────────────────────────────
+// Экран едет за пальцем; на отпускании либо возвращается на место (пружина),
+// либо уезжает за край и сменяется следующей вкладкой с направленным входом.
+const SWIPE_MS = 260
+
+function restTrack(el: HTMLElement) {
+  el.style.transition = ''
+  el.style.transform = ''
+  el.style.opacity = ''
+  el.style.willChange = ''
+}
+
+function springBackTrack(el: HTMLElement, done: () => void) {
+  el.style.transition = `transform ${SWIPE_MS}ms var(--ease-spring), opacity ${SWIPE_MS}ms var(--ease-out)`
+  el.style.transform = 'translate3d(0,0,0)'
+  el.style.opacity = '1'
+  window.setTimeout(() => {
+    restTrack(el)
+    done()
+  }, SWIPE_MS + 20)
+}
+
+function slideTrackOut(el: HTMLElement, toLeft: boolean, done: () => void) {
+  const w = window.innerWidth || 360
+  el.style.transition = `transform ${SWIPE_MS}ms var(--ease-in-out), opacity ${SWIPE_MS}ms var(--ease-out)`
+  el.style.transform = `translate3d(${toLeft ? -w : w}px,0,0)`
+  el.style.opacity = '0'
+  window.setTimeout(() => {
+    restTrack(el)
+    done()
+  }, SWIPE_MS)
+}
+
 function Shell() {
   const { soldier, state } = useStore()
   const [tab, setTab] = useState<Tab>('home')
@@ -57,8 +94,14 @@ function Shell() {
   const [updateV, setUpdateV] = useState<string | null>(null)
   // Высота нативного рекламного баннера (px). Ноль — баннера нет (веб или не загрузился).
   const [adH, setAdH] = useState(0)
+  // Направление, откуда «въезжает» экран при смене вкладки/настроек.
+  const [enterFrom, setEnterFrom] = useState<'left' | 'right' | null>(null)
+  const [dragging, setDragging] = useState(false)
   const headerRef = useRef<HTMLElement | null>(null)
   const dockRef = useRef<HTMLDivElement | null>(null)
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  /** Идёт анимация доводки — новые жесты игнорируем. */
+  const animating = useRef(false)
 
   // Нативный баннер Yandex: показываем один раз при старте и приподнимаем
   // интерфейс на его высоту, чтобы реклама не перекрывала нижнюю навигацию.
@@ -128,6 +171,80 @@ function Shell() {
     }
   }, [])
 
+  // ── Свайпы между вкладками и жест «назад» в настройках ────────────────────
+  const tabIndex = TAB_ORDER.indexOf(tab)
+
+  const setTrack = useSwipe<HTMLDivElement>({
+    onStart: () => {
+      const el = trackRef.current
+      if (!el || animating.current) return
+      el.style.transition = 'none'
+      el.style.willChange = 'transform'
+      setDragging(true)
+    },
+    onMove: (dx) => {
+      const el = trackRef.current
+      if (!el || animating.current) return
+      let d = dx
+      if (overlay) {
+        // В настройках тянем только вправо (жест «назад»); влево — с сопротивлением.
+        d = d < 0 ? d * 0.25 : d
+      } else if ((tabIndex === 0 && d > 0) || (tabIndex === TAB_ORDER.length - 1 && d < 0)) {
+        d *= 0.32
+      }
+      el.style.transform = `translate3d(${d}px,0,0)`
+      el.style.opacity = `${Math.max(0.55, 1 - Math.abs(d) / 1000)}`
+    },
+    onEnd: (dx, _dy, vx) => {
+      const el = trackRef.current
+      setDragging(false)
+      if (!el) return
+      const w = window.innerWidth || 360
+      const commit = (Math.abs(dx) > w * 0.22 || Math.abs(vx) > 0.45) && Math.abs(dx) > 44
+
+      if (overlay) {
+        if (commit && dx > 0) {
+          animating.current = true
+          slideTrackOut(el, false, () => {
+            animating.current = false
+            setOverlay(null)
+            setEnterFrom('left')
+          })
+        } else {
+          animating.current = true
+          springBackTrack(el, () => {
+            animating.current = false
+          })
+        }
+        return
+      }
+
+      const dir = dx < 0 ? 1 : -1
+      const nextIndex = tabIndex + dir
+      if (commit && nextIndex >= 0 && nextIndex < TAB_ORDER.length) {
+        animating.current = true
+        slideTrackOut(el, dx < 0, () => {
+          animating.current = false
+          setEnterFrom(dx < 0 ? 'right' : 'left')
+          setTab(TAB_ORDER[nextIndex])
+        })
+      } else {
+        animating.current = true
+        springBackTrack(el, () => {
+          animating.current = false
+        })
+      }
+    },
+  })
+
+  const attachTrack = useCallback(
+    (n: HTMLDivElement | null) => {
+      trackRef.current = n
+      setTrack(n)
+    },
+    [setTrack],
+  )
+
   // Первичная настройка — пока нет ни одного бойца.
   if (!soldier) {
     return (
@@ -166,7 +283,15 @@ function Shell() {
           <GlassButton
             size="md"
             icon={<HugeiconsIcon icon={Settings01Icon} />}
-            onClick={() => setOverlay((v) => (v === 'settings' ? null : 'settings'))}
+            onClick={() => {
+              if (overlay === 'settings') {
+                setEnterFrom('left')
+                setOverlay(null)
+              } else {
+                setEnterFrom('right')
+                setOverlay('settings')
+              }
+            }}
             aria-label="Настройки"
           />
           {/* Точка-намёк: есть новая версия */}
@@ -182,18 +307,31 @@ function Shell() {
         style={{ contain: 'layout paint', paddingBottom: adH ? `calc(var(--dock) + ${adH}px)` : undefined }}
       >
         <Suspense fallback={<ScreenFallback />}>
-          <div key={overlay ?? tab} className="screen-in">
-            {overlay === 'settings' ? (
-              <Settings onBack={() => setOverlay(null)} />
-            ) : tab === 'home' ? (
-              <Overview onOpenEvents={() => setTab('events')} />
-            ) : tab === 'events' ? (
-              <Events />
-            ) : tab === 'chat' ? (
-              <Chat />
-            ) : (
-              <Album />
-            )}
+          <div
+            ref={attachTrack}
+            className={`swipe-track ${dragging ? 'swipe-track-drag' : ''}`}
+          >
+            <div
+              key={overlay ?? tab}
+              className={enterFrom === 'right' ? 'screen-x-next' : enterFrom === 'left' ? 'screen-x-prev' : 'screen-in'}
+            >
+              {overlay === 'settings' ? (
+                <Settings
+                  onBack={() => {
+                    setEnterFrom('left')
+                    setOverlay(null)
+                  }}
+                />
+              ) : tab === 'home' ? (
+                <Overview onOpenEvents={() => setTab('events')} />
+              ) : tab === 'events' ? (
+                <Events />
+              ) : tab === 'chat' ? (
+                <Chat />
+              ) : (
+                <Album />
+              )}
+            </div>
           </div>
         </Suspense>
       </main>
@@ -222,6 +360,8 @@ function Shell() {
               options={TABS}
               value={tab}
               onValueChange={(v) => {
+                const ni = TAB_ORDER.indexOf(v)
+                setEnterFrom(ni === tabIndex ? null : ni > tabIndex ? 'right' : 'left')
                 setOverlay(null)
                 setTab(v)
               }}

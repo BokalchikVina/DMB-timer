@@ -32,7 +32,7 @@ export { GlassPopupAnchor, GlassPopupSurface, GlassPopupText, useGlassPopup, typ
 // The page's tempo: `default` (each motion at the time it was made with) or `quick` (Emil Kowalski's timings); a component's `tempo` prop overrides it.
 export { setGlassTempo, glassTempo, QUICK, type GlassTempo } from './engine'
 // Глобальный выключатель WebGL-стекла (экономия на слабых телефонах).
-export { setGlassEnabled } from './engine'
+export { setGlassEnabled, glassDisabled } from './engine'
 // GlassCounter is a number whose digits roll to their new value on drums (the value beside a RangeSlider's label); not glass.
 export { GlassCounter, REEL, type GlassCounterProps } from './glass-counter'
 export { GlassLayer, GlassStyles, GlassSwap, GlassReveal, GLASS_REVEAL, followGlass, GLASS_CSS, useGlassTempo, type GlassLayerProps, type GlassMaterial, type GlassDroplet, type GlassOptics } from './glass-layer'

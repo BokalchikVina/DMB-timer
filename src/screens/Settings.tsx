@@ -3,14 +3,19 @@ import {
   ArrowDown01Icon,
   Calendar03Icon,
   Cancel01Icon,
+  CheckmarkBadge01Icon,
   CloudDownloadIcon,
+  Copy01Icon,
   Delete02Icon,
   Edit02Icon,
   Image01Icon,
+  Link01Icon,
   Moon02Icon,
   Notification01Icon,
   PlusSignIcon,
   RefreshIcon,
+  SendIcon,
+  TelegramIcon,
   Tick02Icon,
   UserCircleIcon,
 } from '@hugeicons/core-free-icons'
@@ -25,7 +30,13 @@ import { AdBlock } from '@/components/AAds'
 import { Chip, SectionTitle } from '@/components/bits'
 import { fileToDataUrl } from '@/lib/image'
 import { useStore } from '@/lib/store'
-import { TERMS, BRANCHES, THEMES, fmtDate, parseISO, toISO } from '@/lib/dmb'
+import { TERMS, BRANCHES, THEMES, daysWord, demobDate, fmtDate, parseISO, progress, toISO } from '@/lib/dmb'
+import {
+  normalizeTelegram,
+  openTelegramProfile,
+  shareToTelegram,
+  telegramHandle,
+} from '@/lib/telegram'
 import {
   APP_VERSION,
   cachedUpdate,
@@ -37,10 +48,11 @@ import {
 } from '@/lib/updates'
 
 export function Settings({ onBack }: { onBack: () => void }) {
-  const { soldier, state, updateSoldier, addSoldier, removeSoldier, setActive, setTheme, setEvening, setBgPhoto, reset } =
+  const { soldier, state, updateSoldier, addSoldier, removeSoldier, setActive, setTheme, setEvening, setBgPhoto, setTelegram, reset } =
     useStore()
   const [edit, setEdit] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
+  const [tgDraft, setTgDraft] = useState('')
   const avatarRef = useRef<HTMLInputElement | null>(null)
   const bgRef = useRef<HTMLInputElement | null>(null)
 
@@ -100,6 +112,29 @@ export function Settings({ onBack }: { onBack: () => void }) {
     } catch {
       toast.error('Не получилось загрузить фон')
     }
+  }
+
+  // ── Telegram: привязка аккаунта и обмен прогрессом ────────────────────────
+  const linkTelegram = () => {
+    const nick = normalizeTelegram(tgDraft)
+    if (!nick) {
+      toast.error('Неверный ник', { description: 'Формат: @username, 5–32 символа (латиница, цифры, _)' })
+      return
+    }
+    setTelegram(nick)
+    setTgDraft('')
+    toast.success('Telegram привязан', { description: telegramHandle(nick) })
+  }
+
+  const unlinkTelegram = () => {
+    setTelegram(null)
+    toast('Telegram отвязан')
+  }
+
+  const shareProgress = () => {
+    const p = progress(soldier)
+    const text = `Я служу: до дембеля ${p.daysLeft} ${daysWord(p.daysLeft)}. Дембель — ${fmtDate(demobDate(soldier))}.`
+    void shareToTelegram(text)
   }
 
   return (
@@ -277,6 +312,85 @@ export function Settings({ onBack }: { onBack: () => void }) {
                 />
               )}
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Telegram — привязка аккаунта */}
+      <div className="rise" style={{ '--d': '0.085s' } as never}>
+        <SectionTitle
+          action={
+            state.telegram ? (
+              <Chip className="border-[var(--glow)]/40 text-[var(--glow)]">
+                <HugeiconsIcon icon={CheckmarkBadge01Icon} size={13} />
+                привязан
+              </Chip>
+            ) : undefined
+          }
+        >
+          Telegram
+        </SectionTitle>
+        <div className="panel flex flex-col gap-4 rounded-[28px] p-4">
+          <div className="flex items-center gap-3">
+            <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#2AABEE]/35 to-[#229ED9]/20 text-[#8fd6ff]">
+              <HugeiconsIcon icon={TelegramIcon} size={24} />
+            </div>
+            <div className="min-w-0 flex-1">
+              {state.telegram ? (
+                <>
+                  <p className="truncate text-[14px] font-semibold text-white/90">{telegramHandle(state.telegram)}</p>
+                  <p className="text-[11.5px] text-white/45">Аккаунт привязан к приложению</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[13.5px] font-semibold text-white/90">Привязать Telegram</p>
+                  <p className="text-[11.5px] text-white/45">Укажи @username — и делись прогрессом в один тап</p>
+                </>
+              )}
+            </div>
+          </div>
+
+          {state.telegram ? (
+            <div className="flex gap-2.5">
+              <GlassButton
+                size="lg"
+                className="flex-1"
+                icon={<HugeiconsIcon icon={TelegramIcon} />}
+                onClick={() => void openTelegramProfile(state.telegram!)}
+              >
+                Мой профиль
+              </GlassButton>
+              <GlassButton size="lg" className="flex-1" icon={<HugeiconsIcon icon={Delete02Icon} />} onClick={unlinkTelegram}>
+                Отвязать
+              </GlassButton>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              <GlassInput
+                size="lg"
+                className="w-full"
+                placeholder="@username"
+                value={tgDraft}
+                onValueChange={setTgDraft}
+                start={<HugeiconsIcon icon={Link01Icon} />}
+              />
+              <GlassButton
+                material="tinted"
+                size="lg"
+                className="w-full bg-[var(--accent)] text-black"
+                icon={<HugeiconsIcon icon={CheckmarkBadge01Icon} />}
+                onClick={linkTelegram}
+                disabled={!tgDraft.trim()}
+              >
+                Привязать аккаунт
+              </GlassButton>
+            </div>
+          )}
+
+          <div className="border-t border-white/8 pt-4">
+            <GlassButton size="lg" className="w-full" icon={<HugeiconsIcon icon={SendIcon} />} onClick={shareProgress}>
+              Поделиться прогрессом в Telegram
+            </GlassButton>
           </div>
         </div>
       </div>

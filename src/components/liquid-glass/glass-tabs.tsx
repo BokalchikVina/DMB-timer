@@ -16,8 +16,9 @@
 // change `highlightClassName` to recolour the lens. COPY VERBATIM. MIT.
 
 import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 
+import { glassDisabled } from './engine'
 import { GlassLens } from './glass-lens'
 
 export type GlassTabOption<T extends string> = { value: T; label: ReactNode; icon?: ReactNode; 'aria-label'?: string }
@@ -63,6 +64,25 @@ export function GlassTabs<T extends string>({
 }: GlassTabsProps<T>) {
   const vertical = orientation === 'vertical'
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : vertical ? stacked[size] : 'rounded-full'
+  // Без WebGL-линзы (CSS-режим) выбранную «пилюлю» ведём сами: одна плашка
+  // плавно, с пружинкой, переезжает между пунктами — «брыньк-брыньк».
+  const cssPill = !vertical && glassDisabled()
+  const pillRef = useRef<HTMLSpanElement | null>(null)
+
+  useLayoutEffect(() => {
+    if (!cssPill) return
+    const pill = pillRef.current
+    const root = pill?.parentElement
+    if (!pill || !root) return
+    const items = [...root.querySelectorAll<HTMLElement>('[role="radio"], [role="tab"]')]
+    const idx = options.findIndex((o) => o.value === value)
+    const el = items.find((it) => it.getAttribute('aria-checked') === 'true') ?? items[idx]
+    if (!el) return
+    pill.style.width = `${el.offsetWidth}px`
+    pill.style.transform = `translate3d(${el.offsetLeft}px, 0, 0)`
+    pill.dataset.ready = '1'
+  }, [cssPill, options, value, size])
+
   return (
     <SegmentedControl<T>
       aria-label={aria['aria-label']}
@@ -76,6 +96,13 @@ export function GlassTabs<T extends string>({
       className={`relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} bg-black/[0.05] p-1 dark:bg-white/[0.08] ${className}`}
     >
       <GlassLens value={value} orientation={orientation} />
+      {cssPill && (
+        <span
+          ref={pillRef}
+          aria-hidden
+          className={`tab-pill pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full ${highlightClassName}`}
+        />
+      )}
       {options.map((o) => {
         const selected = o.value === value
         return (
@@ -89,14 +116,18 @@ export function GlassTabs<T extends string>({
                 : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white'
             }`}
           >
-            {selected && (
+            {selected && !cssPill && (
               <span
                 aria-hidden
                 data-glass-highlight=""
                 className={`absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0 ${highlightClassName}`}
               />
             )}
-            {o.icon && <span className="relative z-20 flex">{o.icon}</span>}
+            {o.icon && (
+              <span key={selected ? 'on' : 'off'} className={`relative z-20 flex ${selected ? 'tab-ic-pop' : ''}`}>
+                {o.icon}
+              </span>
+            )}
             {o.label !== undefined && o.label !== null && o.label !== '' && <span className="relative z-20">{o.label}</span>}
           </SegmentedControlItem>
         )

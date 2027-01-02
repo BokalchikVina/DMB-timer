@@ -3588,6 +3588,11 @@ export function setGlassEnabled(on: boolean): void {
   disabled = !on
 }
 
+/** Выключено ли WebGL-стекло (тогда контролы рисуют лёгкий CSS-вид сами). */
+export function glassDisabled(): boolean {
+  return disabled
+}
+
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
