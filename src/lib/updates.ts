@@ -8,8 +8,10 @@ import { Browser } from '@capacitor/browser'
 import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 
+import { RuStoreUpdate, isAndroidNative } from '@/lib/native'
+
 /** Текущая версия сборки. Держим в одном месте вместе с package.json/build.gradle. */
-export const APP_VERSION = '1.2.0'
+export const APP_VERSION = '1.3.0'
 
 const REPO = 'BokalchikVina/DMB-timer'
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`
@@ -145,4 +147,39 @@ export async function maybeAutoCheck(): Promise<UpdateInfo | null> {
   }
   const info = await checkForUpdate()
   return info?.hasUpdate ? info : null
+}
+
+/**
+ * Проверка обновления через RuStore In-App Update SDK (только Android-приложение).
+ *
+ * Работает, когда приложение установлено из RuStore. Возвращает `true`, если
+ * в RuStore лежит более новая версия. Во всех остальных случаях (веб, APK с
+ * GitHub, RuStore не установлен) тихо возвращает `false`.
+ */
+export async function rustoreCheck(): Promise<boolean> {
+  if (!isAndroidNative()) return false
+  try {
+    const info = await RuStoreUpdate.getUpdateInfo()
+    return !!info?.available
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Запускает сценарий обновления через RuStore.
+ *  • `flexible` (по умолчанию) — RuStore показывает свой диалог, обновление ставится после подтверждения;
+ *  • `silent` — скачивание в фоне без диалога RuStore;
+ *  • `immediate` — принудительное обновление на весь экран.
+ */
+export async function rustoreStartUpdate(
+  type: 'silent' | 'flexible' | 'immediate' = 'flexible',
+): Promise<boolean> {
+  if (!isAndroidNative()) return false
+  try {
+    const res = await RuStoreUpdate.startUpdate({ type })
+    return !!res?.started
+  } catch {
+    return false
+  }
 }

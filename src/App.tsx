@@ -14,7 +14,9 @@ import { GlassButton, GlassTabs, setGlassEnabled, type GlassTabOption } from '@/
 import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast'
 import { StoreProvider, useStore } from '@/lib/store'
 import { daysWord, progress } from '@/lib/dmb'
-import { maybeAutoCheck } from '@/lib/updates'
+import { maybeAutoCheck, rustoreCheck, rustoreStartUpdate } from '@/lib/updates'
+import { YANDEX_BANNER_ID } from '@/lib/ads'
+import { YandexAds, isAndroidNative } from '@/lib/native'
 import Overview from '@/screens/Overview'
 import Events from '@/screens/Events'
 import Settings from '@/screens/Settings'
@@ -53,8 +55,27 @@ function Shell() {
   const [tab, setTab] = useState<Tab>('home')
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [updateV, setUpdateV] = useState<string | null>(null)
+  // Высота нативного рекламного баннера (px). Ноль — баннера нет (веб или не загрузился).
+  const [adH, setAdH] = useState(0)
   const headerRef = useRef<HTMLElement | null>(null)
   const dockRef = useRef<HTMLDivElement | null>(null)
+
+  // Нативный баннер Yandex: показываем один раз при старте и приподнимаем
+  // интерфейс на его высоту, чтобы реклама не перекрывала нижнюю навигацию.
+  useEffect(() => {
+    if (!isAndroidNative()) return
+    let alive = true
+    void YandexAds.showBanner({ adUnitId: YANDEX_BANNER_ID, position: 'bottom' })
+      .then((res) => {
+        if (alive && res?.height) setAdH(res.height)
+      })
+      .catch(() => {
+        /* нет рекламы — просто ничего не сдвигаем */
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // Меряем реальные высоты шапки и нижнего дока и кладём в CSS-переменные.
   // На них опирается высота чата: лента и поле ввода занимают экран ровно,
@@ -79,16 +100,26 @@ function Shell() {
 
   // Фоновый скан новых версий — не чаще раза в сутки, через несколько секунд
   // после запуска, чтобы не мешать старту. Если есть обновление — подскажем.
+  // На Android, если приложение стоит из RuStore, обновляемся «изнутри» через
+  // RuStore In-App Update; иначе — по старой схеме (GitHub Releases).
   useEffect(() => {
     let alive = true
-    const t = window.setTimeout(() => {
-      void maybeAutoCheck().then((u) => {
-        if (!alive || !u) return
-        setUpdateV(u.latest)
-        toast(`Доступно обновление v${u.latest}`, {
-          description: 'Открой «Настройки» и скачай новую версию',
-          action: { label: 'Открыть', onAction: () => setOverlay('settings') },
+    const t = window.setTimeout(async () => {
+      if (await rustoreCheck()) {
+        if (!alive) return
+        setUpdateV('RuStore')
+        toast('Доступно обновление', {
+          description: 'Новая версия в RuStore — обновись в один тап',
+          action: { label: 'Обновить', onAction: () => void rustoreStartUpdate('flexible') },
         })
+        return
+      }
+      const u = await maybeAutoCheck()
+      if (!alive || !u) return
+      setUpdateV(u.latest)
+      toast(`Доступно обновление v${u.latest}`, {
+        description: 'Открой «Настройки» и скачай новую версию',
+        action: { label: 'Открыть', onAction: () => setOverlay('settings') },
       })
     }, 2600)
     return () => {
@@ -148,7 +179,7 @@ function Shell() {
       {/* ── Экран ─────────────────────────────────────────────────────────── */}
       <main
         className="flex-1 px-4 pt-1 pb-[var(--dock)]"
-        style={{ contain: 'layout paint' }}
+        style={{ contain: 'layout paint', paddingBottom: adH ? `calc(var(--dock) + ${adH}px)` : undefined }}
       >
         <Suspense fallback={<ScreenFallback />}>
           <div key={overlay ?? tab} className="screen-in">
@@ -168,10 +199,19 @@ function Shell() {
       </main>
 
       {/* ── Размытие снизу: контент под доком мутнеет, панель всегда видно ─── */}
-      <div className="bottom-blur pointer-events-none fixed inset-x-0 bottom-0 z-20" aria-hidden />
+      <div
+        className="bottom-blur pointer-events-none fixed inset-x-0 bottom-0 z-20"
+        style={{ bottom: adH || undefined }}
+        aria-hidden
+      />
 
-      {/* ── Реклама a-ads + нижняя навигация ──────────────────────────────── */}
-      <div ref={dockRef} className="safe-b pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 pt-2">
+      {/* ── Реклама a-ads (веб) + нижняя навигация. На Android под доком
+             лежит нативный баннер Yandex, поэтому док приподнят на его высоту. ─── */}
+      <div
+        ref={dockRef}
+        className="safe-b pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 pt-2"
+        style={{ bottom: adH || undefined }}
+      >
         <AAds />
         <div className="pointer-events-auto px-4">
           <div className="panel rounded-full p-1.5">

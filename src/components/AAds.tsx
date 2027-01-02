@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { toast } from '@/components/liquid-glass/glass-toast'
+import { isAndroidNative } from '@/lib/native'
 
 const AADS_ID = '2467756'
 const AADS_SIZE = '320x50'
@@ -59,7 +60,7 @@ async function shareApp() {
 
 type Mode = 'probing' | 'live' | 'house'
 
-export function AAds({ className = '' }: { className?: string }) {
+function WebAds({ className = '' }: { className?: string }) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [mode, setMode] = useState<Mode>('probing')
   const [src, setSrc] = useState<string | null>(null)
@@ -149,10 +150,24 @@ export function AAds({ className = '' }: { className?: string }) {
 }
 
 /**
+ * Рекламный блок.
+ *  • В вебе — настоящий iframe a-ads (см. WebAds выше).
+ *  • В Android-приложении — null: рекламу показывает нативный баннер Yandex,
+ *    который приклеен к низу экрана (см. YandexAdsPlugin.java и src/App.tsx).
+ *    Иначе реклама дублировалась бы.
+ */
+export function AAds({ className = '' }: { className?: string }) {
+  if (isAndroidNative()) return null
+  return <WebAds className={className} />
+}
+
+/**
  * Рекламный блок, встроенный в интерфейс: матовая карточка с подписью «Реклама».
  * Используется в настройках и альбоме — ненавязчиво, в стиле остальных панелей.
+ * В Android-приложении не показывается — там баннер уже висит внизу экрана.
  */
 export function AdBlock({ className = '' }: { className?: string }) {
+  if (isAndroidNative()) return null
   return (
     <div className={`panel rounded-2xl px-3 py-3 ${className}`}>
       <p className="mb-2 px-0.5 text-[10px] font-bold uppercase tracking-wider text-white/30">Реклама</p>

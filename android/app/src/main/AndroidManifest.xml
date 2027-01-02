@@ -35,6 +35,12 @@
         </provider>
     </application>
 
+    <!-- Видимость пакета RuStore: нужна In-App Update SDK, чтобы понять,
+         установлен ли RuStore и можно ли обновлять приложение изнутри. -->
+    <queries>
+        <package android:name="ru.vk.store" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
